@@ -24,9 +24,6 @@ button { font-family: inherit; }
 .cabeza { position: relative; z-index: 3; padding: 10px 16px 4px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .medidores { display: flex; gap: 16px; }
 .medidor { display: flex; flex-direction: column; align-items: center; gap: 3px; }
-.punto { width: 7px; height: 7px; border-radius: 50%; transition: transform .15s, background .15s; }
-.punto.peque { background: var(--marino); }
-.punto.grande { background: var(--marino); transform: scale(1.7); }
 .medidor .icono { position: relative; height: 40px; }
 .medidor .icono img { height: 40px; width: auto; display: block; transition: opacity .3s; }
 .medidor .icono .vacio { position: absolute; left: 50%; top: 0; transform: translateX(-50%); opacity: 0; }
@@ -38,6 +35,15 @@ button { font-family: inherit; }
 .medidor.peligro .barrita i { background: var(--rojo); }
 .medidor.sube .icono { animation: sube .6s; }
 .medidor.baja .icono { animation: baja .5s; }
+/* además del salto, un momento de color: verde si sube, rojo si baja (si no, apenas se notaba) */
+.medidor.sube .icono img { animation: brilloSube 1.1s; }
+.medidor.baja .icono img { animation: brilloBaja 1.1s; }
+.medidor.sube .barrita i { animation: barraSube 1.1s; }
+.medidor.baja .barrita i { animation: barraBaja 1.1s; }
+@keyframes brilloSube { 15%, 55% { filter: drop-shadow(0 0 5px #3F8F5A) drop-shadow(0 0 2px #3F8F5A); } }
+@keyframes brilloBaja { 15%, 55% { filter: drop-shadow(0 0 5px var(--rojo)) drop-shadow(0 0 2px var(--rojo)); } }
+@keyframes barraSube { 0%, 60% { background: #3F8F5A; } }
+@keyframes barraBaja { 0%, 60% { background: var(--rojo); } }
 @keyframes sube { 40% { transform: translateY(-4px); } }
 @keyframes baja { 25% { transform: translateX(-3px) rotate(-4deg); } 60% { transform: translateX(3px) rotate(3deg); } }
 
@@ -443,8 +449,8 @@ button { font-family: inherit; }
     </div>
   </section>
 </div>
-<script src="figuras.js?v=8"></script>
-<script src="cartas.js?v=8"></script>
-<script src="juego.js?v=8"></script>
+<script src="figuras.js?v=9"></script>
+<script src="cartas.js?v=9"></script>
+<script src="juego.js?v=9"></script>
 </body>
 </html>

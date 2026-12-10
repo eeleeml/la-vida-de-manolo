@@ -147,7 +147,7 @@
     r: { t: 'Barra',    img: 'cana' },
   };
   $('medidores').innerHTML = Object.entries(FORMAS).map(([k, f]) =>
-    `<div class="medidor" id="m-${k}" title="${f.t}"><i class="punto"></i><div class="icono">
+    `<div class="medidor" id="m-${k}" title="${f.t}"><div class="icono">
       <img class="lleno" src="assets/arte/iconos/${f.img}_lleno.png" alt="">
       <img class="vacio" src="assets/arte/iconos/${f.img}_vacio.png" alt="">
     </div><div class="barrita"><i></i></div></div>`).join('');
@@ -164,14 +164,8 @@
       }
     });
   }
-  // cuánto mueve una opción cada marcador: lo usan los puntos de arriba y los iconos del botón
+  // qué marcadores mueve una opción: sale con iconos en su botón (los puntos de encima de los marcadores se quitaron)
   const cuanto = (op, k) => op ? Math.abs(op[k] || 0) + (k === 'b' ? Math.abs(op.mete || 0) : 0) : 0;
-  function previa(op) {
-    ['b', 'c', 'r'].forEach(k => {
-      const p = $('m-' + k).querySelector('.punto'), v = cuanto(op, k);
-      p.className = 'punto' + (v ? (v >= 15 ? ' grande' : ' peque') : '');
-    });
-  }
   const mueve = op => ['b', 'c', 'r'].filter(k => cuanto(op, k)).map(k =>
     `<i><img src="assets/arte/iconos/${FORMAS[k].img}_lleno.png" alt=""></i>`).join('');
   let valMostrado = 0, animCartera = 0;
@@ -418,7 +412,6 @@
     k.style.transition = 'transform .28s ease-in, opacity .28s';
     k.style.transform = `translateX(${lado === 'izq' ? -140 : 140}%) rotate(${lado === 'izq' ? -18 : 18}deg)`;
     k.style.opacity = '0';
-    previa(null);
     banda('');
     setTimeout(() => aplicar(op), 260);
   }
@@ -685,21 +678,18 @@
     const lado = dx < -25 ? 'izq' : dx > 25 ? 'der' : null;
     $('et-izq').style.opacity = lado === 'izq' ? Math.min(1, (-dx - 25) / 50) : 0;
     $('et-der').style.opacity = lado === 'der' ? Math.min(1, (dx - 25) / 50) : 0;
-    previa(lado ? carta[lado] : null);
   });
   const soltar = () => {
     if (x0 === null) return; x0 = null;
     $('et-izq').style.opacity = 0; $('et-der').style.opacity = 0;
     if (dx < -90) decidir('izq');
     else if (dx > 90) decidir('der');
-    else { k.style.transition = 'transform .25s'; k.style.transform = ''; previa(null); }
+    else { k.style.transition = 'transform .25s'; k.style.transform = ''; }
   };
   k.addEventListener('pointerup', soltar); k.addEventListener('pointercancel', soltar);
   ['izq', 'der'].forEach(l => {
     const b = $('op-' + l);
     b.addEventListener('click', () => decidir(l));
-    b.addEventListener('pointerenter', () => { if (!ocupado && carta) previa(carta[l]); });
-    b.addEventListener('pointerleave', () => previa(null));
   });
 
   // ---------- Arranque ----------
@@ -728,7 +718,7 @@
     nuevaVida(objetivo);
     $('elige').classList.remove('visible');
     pintarBarras(); valMostrado = S.val; pintarCartera(false); pintarEdad();
-    banda('Desliza la carta o pulsa una opción. Los puntos sobre los iconos avisan de qué va a cambiar.');
+    banda('Desliza la carta o pulsa una opción. Los iconos de cada opción avisan de qué va a cambiar.');
     mostrarCarta(false);
   }
   $('empezar').addEventListener('click', elegirObjetivo);
