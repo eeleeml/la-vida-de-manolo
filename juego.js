@@ -177,7 +177,8 @@
     const el = $('cartera');
     if (!animar) { animCartera++; el.textContent = fmt(hasta); valMostrado = hasta; }
     else {
-      el.classList.toggle('baja', hasta < desde);
+      // en rojo solo si baja la cifra que se ve: con un año de variación 0, perder unas décimas la ponía roja
+      el.classList.toggle('baja', Math.round(hasta) < Math.round(desde));
       // si llega otra animación antes de acabar, esta se para: si no, la más vieja pisaba la cifra buena
       const yo = ++animCartera;
       (function paso(t) { if (yo !== animCartera) return; const k = Math.min(1, (t - t0) / 700); const v = desde + (hasta - desde) * k; el.textContent = fmt(v); valMostrado = v; if (k < 1) requestAnimationFrame(paso); else { valMostrado = hasta; el.classList.remove('baja'); } })(t0);
@@ -374,7 +375,8 @@
   }
 
   // El dorso: qué eligió, qué pasó por eso y las cuentas del año en el ticket de la caja
-  const cifra = v => (v >= 0 ? '+' : '−') + fmt(Math.abs(v));
+  // se redondea antes de poner el signo: un −0,4 salía como «−0»
+  const cifra = v => { const r = Math.round(v); return r === 0 ? '0' : (r > 0 ? '+' : '−') + fmt(Math.abs(r)); };
   // Por qué se acaba la vida, en la última carta: el marcador que se ha vaciado o desbordado
   const ROMPE = {
     b0:   'El bolsillo se ha quedado a cero. Sin colchón, al primer imprevisto no llega.',
