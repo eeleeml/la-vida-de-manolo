@@ -154,6 +154,12 @@ button { font-family: inherit; }
 .opciones button { position: relative; flex: 1; min-height: 48px; border: 0; border-radius: 24px; padding: 7px 24px; font: 600 14px/1.2 Asap, sans-serif; cursor: pointer; display: flex; align-items: center; justify-content: center; text-align: center; }
 .opciones button b { position: absolute; top: 50%; transform: translateY(-52%); font-size: 20px; line-height: 1; }
 #op-izq b { left: 11px; }
+/* lo que mueve cada opción, en el propio botón (nadie mira arriba mientras lee): qué cambia, no cuánto ni hacia dónde */
+#op-izq, #op-der { flex-direction: column; gap: 4px; }
+.mueve { display: flex; gap: 10px; justify-content: center; }
+.mueve:empty { display: none; }
+.mueve i { position: relative; display: block; }
+.mueve img { display: block; height: 19px; width: auto; }
 #op-der b { right: 11px; }
 .opciones.sola #op-der { display: none; }
 /* con la carta boca abajo solo se puede girar */
@@ -369,8 +375,8 @@ button { font-family: inherit; }
 
   <div class="opciones">
     <button id="girar" class="girar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg><span id="girar-t">Girar la carta</span></button>
-    <button id="op-izq"><b>‹</b><span id="op-izq-t"></span></button>
-    <button id="op-der"><b>›</b><span id="op-der-t"></span></button>
+    <button id="op-izq"><b>‹</b><span id="op-izq-t"></span><span class="mueve" id="op-izq-m" aria-hidden="true"></span></button>
+    <button id="op-der"><b>›</b><span id="op-der-t"></span><span class="mueve" id="op-der-m" aria-hidden="true"></span></button>
   </div>
 
   <div class="hoja" id="hoja">
@@ -437,8 +443,8 @@ button { font-family: inherit; }
     </div>
   </section>
 </div>
-<script src="figuras.js?v=7"></script>
-<script src="cartas.js?v=7"></script>
-<script src="juego.js?v=7"></script>
+<script src="figuras.js?v=8"></script>
+<script src="cartas.js?v=8"></script>
+<script src="juego.js?v=8"></script>
 </body>
 </html>

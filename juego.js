@@ -164,13 +164,16 @@
       }
     });
   }
+  // cuánto mueve una opción cada marcador: lo usan los puntos de arriba y los iconos del botón
+  const cuanto = (op, k) => op ? Math.abs(op[k] || 0) + (k === 'b' ? Math.abs(op.mete || 0) : 0) : 0;
   function previa(op) {
     ['b', 'c', 'r'].forEach(k => {
-      const p = $('m-' + k).querySelector('.punto');
-      const v = op ? Math.abs(op[k] || 0) + (k === 'b' ? Math.abs(op.mete || 0) : 0) : 0;
+      const p = $('m-' + k).querySelector('.punto'), v = cuanto(op, k);
       p.className = 'punto' + (v ? (v >= 15 ? ' grande' : ' peque') : '');
     });
   }
+  const mueve = op => ['b', 'c', 'r'].filter(k => cuanto(op, k)).map(k =>
+    `<i><img src="assets/arte/iconos/${FORMAS[k].img}_lleno.png" alt=""></i>`).join('');
   let valMostrado = 0, animCartera = 0;
   function pintarCartera(animar) {
     const desde = valMostrado, hasta = S.val, t0 = performance.now();
@@ -277,6 +280,8 @@
     $('texto').textContent = carta.texto;
     $('op-izq-t').textContent = carta.izq.t;
     $('op-der-t').textContent = carta.der.t;
+    $('op-izq-m').innerHTML = mueve(carta.izq);
+    $('op-der-m').innerHTML = mueve(carta.der);
     $('et-izq').textContent = carta.izq.t;
     $('et-der').textContent = carta.der.t;
     voltear(!!conDorso, false);
@@ -568,7 +573,8 @@
     }
     if (S.f.trading) { const t = Math.min(S.val, 120 + S.val * .03); S.val -= t; chips.push({ t: 'Kevin', v: -t }); lleva('Kevin', t); }
     if (S.f.coche) extra.push('Las cuotas del coche se comen parte del bolsillo.');
-    if (S.f.revolving) extra.push('Y la tarjeta de la tele, también.');
+    // «Y… también» solo tiene sentido detrás de la frase del coche
+    if (S.f.revolving) extra.push(S.f.coche ? 'Y la tarjeta de la tele, también.' : 'La cuota de la tarjeta de la tele se come parte del bolsillo.');
     S.val = Math.max(0, S.val);
     return { chips, extra, aviso };
   }
