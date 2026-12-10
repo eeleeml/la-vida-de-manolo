@@ -48,8 +48,7 @@
   // acabar la vida rompería y la pantalla final no saldría nunca.
   ['finales', 'cumplidos', 'desbloq', 'terminos'].forEach(k => { P[k] = Array.isArray(P[k]) ? [...P[k]] : []; });
   P.vidas = Number(P.vidas) || 0; P.terminado = P.terminado === true;
-  let probando = false;   // revisando un final desde «Ver los finales»: no se guarda nada
-  const guardarP = () => { if (probando) return; try { localStorage.setItem('vidaManolo.progreso', JSON.stringify(P)); } catch (e) {} };
+  const guardarP = () => { try { localStorage.setItem('vidaManolo.progreso', JSON.stringify(P)); } catch (e) {} };
   const tiene = k => P.desbloq.includes(k);
   const BLOQUEABLES = ['lucia', 'kevin', 'pedro'];
   const bloqueado = quien => BLOQUEABLES.includes(quien) && !tiene(quien);
@@ -531,9 +530,7 @@
   }
 
   // ---------- Final ----------
-  function acabar(id, prueba) {
-    const copiaP = prueba ? JSON.parse(JSON.stringify(P)) : null;
-    probando = !!prueba;
+  function acabar(id) {
     let fid = id;
     if (id === 'jubila') fid = S.val >= META ? 'bien' : S.val >= META * .6 ? 'medio' : 'mal';
     const llegaFinal = id === 'jubila' || id === 'playa';
@@ -549,7 +546,6 @@
     // ¿Fin del juego? Una vida en la que Manolo no fue Manolo
     const finJuego = !P.terminado && P.vidas >= 1 && llegaFinal && cumplido && !S.f.vendio && peajes < 1500;
     if (finJuego) fid = 'juego';
-    if (prueba) fid = prueba.fid;
 
     // Progreso y desbloqueos
     const antes = [...P.desbloq];
@@ -590,9 +586,6 @@
     // En «Manolo de manual» no: la foto de la celebración contradice «una cartera que da pena».
     const conObjetivo = cumplido && llegaFinal && fid !== 'mal';
     retratoFin(F.quien || 'paqui', conObjetivo ? `assets/arte/objetivos/${S.objetivo}.jpeg` : null, F.lugar);
-    // al revisar un final, el progreso vuelve a ser el de verdad ANTES de pintar el ticket:
-    // si no, el ticket (también el de la portada) enseñaba una vida y un final de más
-    if (prueba) { P = copiaP; probando = false; }
     pintarVistos();
     $('otra').setAttribute('aria-label', fid === 'juego' ? 'Seguir viviendo vidas de Manolo' : 'Volver a vivir');
     // Entrada del final: el contenido llega en cascada después de que suba la pantalla
@@ -626,47 +619,6 @@
     $('fin').querySelectorAll('.fin-panel').forEach(d => d.classList.toggle('activa', d.dataset.p === p));
   }
   $('fin-pestanas').querySelectorAll('button').forEach(b => b.addEventListener('click', () => finPestana(b.dataset.p)));
-
-  // ---------- Ver los finales sin jugar (para revisarlos; quitar antes de lanzar) ----------
-  // Cada final con una vida de ejemplo: edad, cartera, Julián, el Manolo de la newsletter,
-  // lo que se han llevado y lo que ha vivido (de eso salen los términos de «Conceptos vividos»).
-  const VER_FINALES = true;
-  const PRUEBAS = {
-    juego: { id: 'jubila', edad: 67, val: 24300, julian: 19800, news: 9100, llevado: { 'Fermín': 300, 'Inflación': 400 }, vivio: { indexado: true, aporta: true, caida: 2 }, c: 'Segunda vida o más: objetivo cumplido, sin vender y casi sin comisiones' },
-    b0:    { id: 'b0', edad: 41, val: 1850, julian: 4600, news: 3500, llevado: { 'Inflación': 140 }, vivio: { coche: true }, c: 'El bolsillo se vacía' },
-    b100:  { id: 'b100', edad: 48, val: 9800, julian: 8100, news: 5600, llevado: { 'Inflación': 1100 }, vivio: {}, c: 'El bolsillo se llena del todo' },
-    c0:    { id: 'c0', edad: 52, val: 6100, julian: 9900, news: 6200, llevado: { 'Fermín': 900 }, vivio: { caida: 1, banco: true }, c: 'La casa se vacía' },
-    c0bar: { id: 'c0', fid: 'c0', barCerrado: true, edad: 63, val: 9400, julian: 15200, news: 7600, llevado: { 'Fermín': 1200 }, vivio: { caida: 1, banco: true }, c: 'La casa se vacía con el bar de Paco ya cerrado' },
-    c100:  { id: 'c100', edad: 46, val: 3900, julian: 7300, news: 4900, llevado: { 'Inflación': 300 }, vivio: { revolving: true }, c: 'La casa se llena del todo' },
-    r0:    { id: 'r0', edad: 50, val: 5200, julian: 9100, news: 5800, llevado: { Kevin: 1300 }, vivio: { trading: true }, c: 'La barra se vacía' },
-    r100:  { id: 'r100', edad: 44, val: 2459, julian: 7051, news: 4507, llevado: { Kevin: 600 }, vivio: { trading: true, chiringuito: true }, c: 'La barra se llena del todo' },
-    playa: { id: 'playa', edad: 63, val: 21500, julian: 17600, news: 8300, llevado: { 'Fermín': 400 }, vivio: { indexado: true, aporta: true, caida: 2 }, c: 'Llega a la meta antes de los 67' },
-    bien:  { id: 'jubila', edad: 67, val: 22800, julian: 19800, news: 9100, llevado: { 'Fermín': 500 }, vivio: { indexado: true, aporta: true, caida: 2, 'loteria.der': true }, c: 'Se jubila con la meta' },
-    medio: { id: 'jubila', edad: 67, val: 14100, julian: 19800, news: 9100, llevado: { 'Fermín': 2600 }, vivio: { vendio: true, caida: 1, banco: true }, c: 'Se jubila con más de la mitad de la meta' },
-    mal:   { id: 'jubila', edad: 67, val: 6900, julian: 19800, news: 9100, llevado: { 'Fermín': 3100, 'El apalancado': 2400 }, vivio: { vendio: true, apalancado: true, exclusivo: true }, c: 'Se jubila con menos de la mitad' },
-  };
-  function verFinales() {
-    $('portada').classList.remove('visible'); $('fin').classList.remove('visible');
-    $('ver-finales').classList.add('visible');
-  }
-  $('lista-finales').innerHTML = Object.keys(PRUEBAS).map(k =>
-    `<button data-f="${k}"><b>${PRUEBAS[k].fid ? C0_SIN_BAR.t : FINALES[k].t}</b>${PRUEBAS[k].c}</button>`).join('');
-  $('lista-finales').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
-    const d = PRUEBAS[b.dataset.f];
-    nuevaVida('benidorm');
-    Object.assign(S, { edad: d.edad, val: d.val, julian: d.julian, newsletter: d.news, llevado: { ...d.llevado }, vivio: { ...d.vivio } });
-    if (d.vivio.vendio) S.f.vendio = true;
-    if (d.barCerrado) S.f.barCerrado = true;
-    $('ver-finales').classList.remove('visible');
-    acabar(d.id, { fid: d.fid || b.dataset.f });
-  }));
-  $('ver-volver').addEventListener('click', () => { $('ver-finales').classList.remove('visible'); $('portada').classList.add('visible'); });
-  if (VER_FINALES) { $('ver-finales-btn').hidden = false; $('ver-finales-btn').addEventListener('click', verFinales); }
-  // acceso directo para revisar uno: index.html#final=r100
-  const directo = VER_FINALES && /^#final=(\w+)$/.exec(location.hash);
-  if (directo && PRUEBAS[directo[1]]) {
-    verFinales(); $('lista-finales').querySelector(`[data-f="${directo[1]}"]`).click();
-  }
 
   // ---------- Arrastrar ----------
   const k = $('carta');

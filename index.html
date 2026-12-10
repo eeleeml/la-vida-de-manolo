@@ -311,13 +311,6 @@ button { font-family: inherit; }
 .fin-panel h3 { margin: 6px 0 0; font-size: 19px; line-height: 1.2; }
 .fin-panel:not(.activa) { display: none; }
 .fin-panel h3 { display: none; }
-/* Lista para revisar los finales sin jugar (VER_FINALES en juego.js; quitar antes de lanzar) */
-.enlace { align-self: center; border: 0; background: none; padding: 2px 6px; font: 600 13px Asap, sans-serif; color: var(--vaquero); text-decoration: underline; cursor: pointer; }
-.enlace[hidden] { display: none; }
-.lista-finales { display: flex; flex-direction: column; }
-.lista-finales button { border: 0; border-bottom: 1px solid var(--suelo); background: none; padding: 11px 2px; text-align: left; font: 400 13px/1.35 Asap, sans-serif; color: var(--vaquero); cursor: pointer; }
-.lista-finales button b { display: block; font-size: 16px; color: var(--marino); }
-#ver-finales .boton { margin-top: 10px; }
 .fin-nuevo { font-size: 14px; line-height: 1.5; }
 /* Conceptos vividos: los términos de esta vida, como las notas al pie de un libro de texto */
 .terminos:empty { display: none; }
@@ -389,7 +382,6 @@ button { font-family: inherit; }
         <div class="vistos" id="vistos"></div>
         <button class="boton empezar" id="empezar" aria-label="Empezar"><span class="txt">Empezar</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h14M12.5 5.5 19 12l-6.5 6.5"/></svg></button>
       </div>
-      <button class="enlace" id="ver-finales-btn" hidden>Ver los finales</button>
     </div>
   </section>
 
@@ -431,14 +423,6 @@ button { font-family: inherit; }
       <div class="fin-panel terminos" data-p="vivido" id="fin-terminos"></div>
       <p class="legal">Simulación con cifras inventadas, contada en cañas. No refleja ningún producto ni promete ninguna rentabilidad.</p>
       <div class="marca"><img src="assets/img/logoMicappital.png" alt="Micappital"><a href="https://micappital.com/manolo/" target="_blank" rel="noopener">Las cagadas de Manolo</a></div>
-    </div>
-  </section>
-  <section class="pantalla" id="ver-finales">
-    <div class="cuerpo">
-      <h2>Los finales</h2>
-      <p>Para revisarlos sin jugar. Las cifras son de ejemplo y no se guarda nada.</p>
-      <div class="lista-finales" id="lista-finales"></div>
-      <button class="boton" id="ver-volver">Volver a la portada</button>
     </div>
   </section>
 </div>
