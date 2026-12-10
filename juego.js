@@ -23,7 +23,7 @@
     c100: { quien: 'paqui', t: 'Manolo, el de casa', x: 'Manolo ya no sale ni a por el pan. Paqui, desesperada, le paga la primera caña para que se vaya un rato al bar.',
             real: 'Cuidar de los tuyos es lo primero. Planificar el dinero sirve precisamente para poder hacerlo sin agobios.' },
     r0:   { quien: 'kevin', t: 'Nadie le escucha', x: 'En el bar cambian de tema cada vez que Manolo habla de dinero. Para recuperar su fama, se apunta a un curso para comprar y vender acciones cada día.',
-            real: 'Las decisiones de dinero no se toman para quedar bien en la barra.' },
+            real: 'Lo sensato con el dinero no da conversación en el bar. El peligro es querer recuperar la fama con lo que sí la da: cursos, chivatazos y apuestas.' },
     r100: { quien: 'tele', t: 'El gurú del barrio', x: 'Medio barrio sigue sus consejos. Manolo abre su propio grupo VIP de consejos, hasta que una carta de la CNMV, que vigila a quien da consejos de inversión, le baja los humos.',
             real: 'Desconfía de los gurús y de las promesas fáciles. Para dar consejos de inversión hay que estar autorizado por la CNMV.' },
     playa: { quien: 'paqui', t: 'Benidorm a los 63', x: 'Manolo y Paqui se jubilan antes de tiempo y se van al bungalow.',
@@ -32,6 +32,9 @@
             real: 'Lo que más pesa a la larga: lo que te cobran cada año, no vender cuando todo cae y empezar pronto.' },
     medio: { quien: 'julian', t: 'Un Manolo a medias', x: 'Se jubila, pero el bungalow de Benidorm tendrá que esperar. Julián, el conserje, ya está allí sin haber hecho casi nada.',
             real: 'Lo que más pesa a la larga: lo que te cobran cada año, no vender cuando todo cae y empezar pronto.' },
+    // jubilado sin llegar a la meta, pero habiendo hecho lo que tocaba: el final no le puede llamar «Manolo»
+    suerte: { quien: 'paqui', t: 'Lo hizo bien, y no llegó', x: 'Se jubila sin haber vendido con miedo y sin pagarle la vida a Fermín. Aun así, entre la bolsa y los imprevistos, el bungalow tendrá que esperar un poco.',
+            real: 'Hacerlo bien no asegura llegar: la bolsa no avisa y los imprevistos tampoco. Lo que sí está en tu mano es pagar poco, no vender con miedo y empezar pronto, y Manolo lo hizo.' },
     mal:  { quien: 'paco', t: 'Manolo de manual', x: 'Se jubila con una cartera que da pena. Lo cuenta en el bar como si hubiera ganado.',
             real: 'Lo que más pesa a la larga: lo que te cobran cada año, no vender cuando todo cae y empezar pronto.' },
   };
@@ -84,7 +87,10 @@
   function nuevaVida(objetivo) {
     const mercado = {};
     for (let e = EDAD_INI; e < EDAD_FIN; e++) mercado[e] = clamp(.05 + .11 * randn(), -.18, .3);
-    Object.assign(mercado, { 41: .03, 42: .22, 43: .15, 58: .02, 59: .2, 60: .14 });
+    // Después de cada caída fija (41 y 58), unos años fijos. La de los 41 tarda unos cinco años en
+    // recuperarse, como pasa a veces de verdad: si se recuperara siempre en dos, aguantar y comprar
+    // en la caída saldrían bien sin esfuerzo y el juego enseñaría que la bolsa vuelve enseguida.
+    Object.assign(mercado, { 41: 0, 42: .06, 43: .1, 44: .14, 45: .12, 58: .02, 59: .2, 60: .14 });
     S = {
       edad: EDAD_INI, b: 45, c: 50, r: 50,
       val: 3000, prod: 'cuenta', aporta: false, f: {}, usadas: {}, recientes: [],
@@ -575,10 +581,13 @@
   // ---------- Final ----------
   function acabar(id) {
     let fid = id;
-    if (id === 'jubila') fid = S.val >= META ? 'bien' : S.val >= META * .6 ? 'medio' : 'mal';
     const llegaFinal = id === 'jubila' || id === 'playa';
     // peajes: lo que se ha llevado alguien (Fermín, Kevin, un chiringuito…). La inflación no cuenta.
     const peajes = Object.entries(S.llevado).filter(([q]) => q !== 'Inflación').reduce((t, [, v]) => t + v, 0);
+    // Sin llegar a la meta, el final mira también cómo jugó: quien invirtió en un indexado, no vendió
+    // con miedo y apenas pagó peajes no es «Manolo de manual», ha tenido mala suerte.
+    const loHizoBien = S.vivio.indexado && !S.vivio.vendio && peajes < 1500;
+    if (id === 'jubila') fid = S.val >= META ? 'bien' : loHizoBien ? 'suerte' : S.val >= META * .6 ? 'medio' : 'mal';
     const O = OBJETIVOS[S.objetivo];
     let cumplido = false;
     if (S.objetivo === 'benidorm') cumplido = llegaFinal && S.val >= O.meta;

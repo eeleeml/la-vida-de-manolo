@@ -565,7 +565,7 @@ const TERMINOS = [
     vida: () => 'Manolo tuvo su dinero en un fondo indexado.',
     x: 'Un fondo que compra un poco de todas las empresas de un índice, por ejemplo las grandes del mundo, sin intentar adivinar cuáles irán mejor. Como nadie elige, cobra muy poco.' },
   { k: 'compuesto', t: 'Interés compuesto', si: (S, V, L, F) => V.aporta || F === 'jubila',
-    vida: (S, V, L, n) => V.aporta ? 'Manolo metió dinero en su cartera cada año y lo dejó trabajar.' : `Julián metió un poco cada mes desde los 35 y llegó a la jubilación con ${n(S.julian)} cañas.`,
+    vida: (S, V, L, n) => V.aporta ? 'Manolo metió dinero en su cartera cada año y lo dejó trabajar.' : `Con los mismos años de bolsa que Manolo, Julián metió un poco cada mes, no lo tocó y llegó a la jubilación con ${n(S.julian)} cañas.`,
     x: 'Lo que gana tu dinero un año se suma a lo que tienes, y al año siguiente también gana. Con muchos años por delante, ese efecto pesa más que cualquier acierto.' },
   { k: 'atado', t: 'Dinero atado', si: (S, V) => V.exclusivo,
     vida: () => 'Manolo firmó un fondo que no le dejaba sacar el dinero en diez años.',
