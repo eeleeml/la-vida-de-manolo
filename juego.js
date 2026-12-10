@@ -179,9 +179,10 @@
     else {
       // en rojo solo si baja la cifra que se ve: con un año de variación 0, perder unas décimas la ponía roja
       el.classList.toggle('baja', Math.round(hasta) < Math.round(desde));
+      el.classList.toggle('sube', Math.round(hasta) > Math.round(desde));
       // si llega otra animación antes de acabar, esta se para: si no, la más vieja pisaba la cifra buena
       const yo = ++animCartera;
-      (function paso(t) { if (yo !== animCartera) return; const k = Math.min(1, (t - t0) / 700); const v = desde + (hasta - desde) * k; el.textContent = fmt(v); valMostrado = v; if (k < 1) requestAnimationFrame(paso); else { valMostrado = hasta; el.classList.remove('baja'); } })(t0);
+      (function paso(t) { if (yo !== animCartera) return; const k = Math.max(0, Math.min(1, (t - t0) / 700)); const v = desde + (hasta - desde) * k; el.textContent = fmt(v); valMostrado = v; if (k < 1) requestAnimationFrame(paso); else { valMostrado = hasta; el.classList.remove('baja', 'sube'); } })(t0);
     }
     const O = OBJETIVOS[S.objetivo];
     const pasada = O.edad && S.edad > O.edad && !S.f.cumplido;
@@ -468,7 +469,7 @@
     // Pasa el año
     const linea = pasarAnio();
     const cambios = { b: S.b - antes.b, c: S.c - antes.c, r: S.r - antes.r };
-    pintarBarras(cambios); pintarCartera(true);
+    pintarBarras(cambios);   // la cartera se pinta más abajo: si se ve el tiquet, cuando su total llega a la hucha
     const textos = [];
     if (atado) textos.push({ txt: atado, tipo: 'mal' });
     if (op.di) textos.push({ txt: op.di, tipo: 'nota' });
@@ -479,6 +480,8 @@
     const muerte = S.b <= 0 ? 'b0' : S.b >= 100 ? 'b100' : S.c <= 0 ? 'c0' : S.c >= 100 ? 'c100' : S.r <= 0 ? 'r0' : S.r >= 100 ? 'r100' : null;
     pintarDorso({ elegida: op.t, efectos: efectos(op), textos, chips: linea.chips, extra: linea.extra, edad: S.edad, rompe: muerte });
     const finVida = muerte || (S.edad + 1 >= EDAD_FIN ? 'jubila' : null);
+    const verDorso = !!finVida || textos.length > 0 || linea.aviso;
+    if (verDorso) llevarAHucha(); else pintarCartera(true);
     if (finVida) {
       if (!muerte) { S.edad++; pintarEdad(); }
       voltear(true, false); entraCarta();
@@ -489,7 +492,37 @@
     // La carta solo se gira si hay algo que contar (una consecuencia, un cambio de producto o algo
     // que se ve por primera vez). Si no, se pasa directa a la siguiente: girar las 32 hacía la vida larga.
     // Las cifras del año se ven igual en la cartera de arriba.
-    mostrarCarta(textos.length > 0 || linea.aviso);
+    mostrarCarta(verDorso);
+  }
+
+  // El tiquet del año sale como de una caja registradora, fila a fila, y su total vuela a la hucha:
+  // la cifra de arriba cambia cuando llega, para que se vea de dónde sale lo que sube o baja.
+  let turnoTicket = 0;
+  function llevarAHucha() {
+    const yo = ++turnoTicket, d = $('dorso'), tk = d.querySelector('.ticket');
+    const filas = tk ? [...tk.querySelectorAll('.fila')] : [];
+    if (!filas.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return pintarCartera(true);
+    filas.forEach((f, i) => f.style.setProperty('--i', i));
+    d.classList.remove('imprime'); void d.offsetWidth; d.classList.add('imprime');
+    setTimeout(() => {
+      if (yo !== turnoTicket) return;
+      const ult = filas[filas.length - 1].querySelector('b'), txt = ult.textContent;
+      // si el total es 0 no hay nada que llevar; si la carta ya se giró, el tiquet no se ve: la cifra cambia sin más
+      if (txt === '0' || !$('carta').classList.contains('volteada')) return pintarCartera(true);
+      const o = ult.getBoundingClientRect(), h = $('cartera').getBoundingClientRect();
+      const v = document.createElement('div');
+      v.className = 'vuela ' + (txt[0] === '+' ? 'mas' : 'menos'); v.textContent = txt;
+      v.style.left = o.right + 'px'; v.style.top = o.top + 'px';
+      document.body.appendChild(v);
+      void v.offsetWidth;
+      v.style.transform = `translate(${h.right - o.right}px, ${h.top - o.top}px) scale(.85)`;
+      setTimeout(() => {
+        v.remove();
+        if (yo !== turnoTicket) return;
+        pintarCartera(true);
+        const hu = $('hucha'); hu.classList.remove('toca'); void hu.offsetWidth; hu.classList.add('toca');
+      }, 650);
+    }, 700 + filas.length * 130);
   }
 
   function pasarAnio() {
@@ -702,7 +735,7 @@
     b: { ico: '<img src="assets/arte/iconos/monedero_lleno.png" alt="">', t: 'Bolsillo', x: 'El colchón: el dinero a mano para los imprevistos.' },
     c: { ico: '<img src="assets/arte/iconos/casa_lleno.png" alt="">', t: 'Casa', x: 'Cómo van las cosas con Paqui y la familia.' },
     r: { ico: '<img src="assets/arte/iconos/cana_lleno.png" alt="">', t: 'Barra', x: 'Su fama de entendido en el bar de Paco.' },
-    v: { ico: HUCHA, t: 'La cartera', x: 'Sus ahorros, contados en cañas. No tiene tope. En el juego, púlsala para ver dónde está.' },
+    v: { ico: HUCHA, t: 'La cartera', x: 'Sus ahorros, contados en las cañas que podría pagar con ellos. Como las cañas suben de precio, el dinero quieto cada año paga menos.' },
   };
   function pestana(k) {
     $('pestanas').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.k === k));
@@ -711,7 +744,8 @@
   $('pestana-txt').innerHTML = Object.entries(PESTANAS).map(([k, p]) => `<div data-k="${k}"><b>${p.t}</b>${p.x}</div>`).join('');
   $('pestanas').innerHTML = Object.entries(PESTANAS).map(([k, p]) => `<button role="tab" data-k="${k}" aria-label="${p.t}">${p.ico}</button>`).join('');
   $('pestanas').querySelectorAll('button').forEach(b => b.addEventListener('click', () => pestana(b.dataset.k)));
-  pestana('b');
+  // se abre en la cartera: es la que explica que todo se cuenta en cañas
+  pestana('v');
 
 
 
