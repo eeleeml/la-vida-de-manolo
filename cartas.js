@@ -20,14 +20,15 @@
 //   urge      carta de un extremo de marcador: si se cumple su condición, sale antes que las demás
 //   gasta     cañas que salen de la cartera sin que las cobre nadie (un gasto, una mala inversión)
 //   lleva     a quién se apunta lo que se pierde con «pierde» (si no, a quien trae la carta)
-//   relleno   carta de la vida diaria que puede repetirse si se acaban las demás
+//   relleno   carta de la vida diaria (ya no se repite: ver elegir() en juego.js)
 //   reintenta consecuencia que, si aún no tiene sentido, se vuelve a probar al año siguiente
 //   pierde    fracción de la cartera que se pierde
 //   set/unset marcas que recuerdan lo que pasó
 //   luego     ['idCarta', años]: programa la consecuencia
 //   di        lo que pasa después (texto)
 //   fin       termina la vida con ese final
-// Cartas fijas: en (edad). Sueltas: edad [min, max], si (condición), veces (1 si no se dice).
+// Cartas fijas: en (edad). Sueltas: edad [min, max], si (condición). Cada carta sale una vez por vida;
+// si no queda ninguna nueva para esa edad, el año pasa sin carta (ver elegir() en juego.js).
 // con: alguien que la carta nombra sin ser suya; no sale mientras esa persona no haya aparecido.
 // Cartas de consecuencia: solo salen programadas (sigue: true).
 // golpe: caída que se aplica a la cartera invertida al aparecer la carta.
@@ -110,7 +111,7 @@ const CARTAS = [
     texto: '«Tu fondo exclusivo va madurando, Manolo. Eso sí, sacar el dinero ahora no se puede.»',
     izq: { t: '¿Cómo que no se puede?', r: -5, di: 'Lo ponía en el folleto: el dinero se queda atado muchos años y no se puede sacar cuando quieras.' },
     der: { t: 'Eso es que va bien', r: 5 } },
-  { id: 'colocar', edad: [38, 64], quien: 'fermin', veces: 2, si: s => s.b >= 70,
+  { id: 'colocar', edad: [38, 64], quien: 'fermin', si: s => s.b >= 70,
     texto: '«Manolo, tanto dinero parado en la cuenta no puede ser. Déjame que te lo coloque.»',
     izq: { t: 'Lo quiero tener a mano', di: 'Las cañas siguen subiendo de precio. El colchón, mientras, compra menos.' },
     der: { t: 'Coloca, coloca', mete: 30, prod: 'banco', r: 5 } },
@@ -199,7 +200,7 @@ const CARTAS = [
     der: { t: 'Lo pagamos con la cartera', paga: 25, unset: 'coche', c: 5, di: 'Devolver el préstamo antes de tiempo también se cobra. La letra pequeña, otra vez.' } },
 
   // ================= La casa =================
-  { id: 'lavadora', edad: [35, 58], quien: 'paqui',
+  { id: 'lavadora', edad: [35, 66], quien: 'paqui',
     texto: '«Manolo, la lavadora hace un ruido rarísimo.»',
     izq: { t: 'Ya la miro yo el sábado', c: -10, luego: ['lavadora2', 2] },
     der: { t: 'Compramos una nueva', b: -10, c: 5 } },
@@ -211,11 +212,11 @@ const CARTAS = [
     texto: '«Se ha roto la caldera. En pleno enero.»',
     izq: { t: 'La pago del colchón', b: -20, c: 5 },
     der: { t: 'La pago con la cartera', paga: 20, c: 5, di: 'Se vende un trozo de cartera. Para no tener que hacerlo está el colchón del bolsillo.' } },
-  { id: 'benidorm', edad: [36, 62], quien: 'paqui', veces: 2, relleno: true,
+  { id: 'benidorm', edad: [36, 66], quien: 'paqui', relleno: true,
     texto: '«¿Este verano nos vamos al bungalow de Benidorm?»',
     izq: { t: 'Este año no toca', c: -15 },
     der: { t: '¡Al bungalow!', b: -15, c: 15 } },
-  { id: 'grifo', edad: [35, 60], quien: 'suegra', veces: 2, relleno: true,
+  { id: 'grifo', edad: [35, 66], quien: 'suegra', relleno: true,
     texto: '«Manolo, ¿tú no ibas a arreglar el grifo?»',
     izq: { t: 'Mañana sin falta', c: -10 },
     der: { t: 'Ahora mismo', c: 10, r: -5, di: 'Se pierde el vermú del domingo en el bar.' } },
@@ -227,7 +228,7 @@ const CARTAS = [
     texto: '«Papá, todos tienen el móvil nuevo menos yo.»',
     izq: { t: 'Cuando yo tenía tu edad…', c: -10 },
     der: { t: 'Venga, toma', b: -10, c: 10 } },
-  { id: 'medico', edad: [42, 66], quien: 'paqui', veces: 2, relleno: true,
+  { id: 'medico', edad: [42, 66], quien: 'paqui', relleno: true,
     texto: '«Dice el médico que menos cañas y más andar.»',
     izq: { t: 'El médico no sabe nada', c: -10, r: 10 },
     der: { t: 'Mañana empiezo', c: 10, r: -10 } },
@@ -235,21 +236,25 @@ const CARTAS = [
     texto: '«Hijo, con lo que sube todo, la pensión ya no me llega para nada.»',
     izq: { t: 'Haber invertido, abuela', c: -15, r: 5 },
     der: { t: 'Ya te echo yo una mano', b: -10, c: 15 } },
-  { id: 'bonos', edad: [45, 64], quien: 'abuela', con: 'lucia',
+  { id: 'bonos', edad: [45, 66], quien: 'abuela', con: 'lucia',
     texto: '«Manolo, ¿eso de los bonos del Estado es seguro?»',
     izq: { t: 'Te lo explico con las croquetas', r: 10, c: -5, di: 'Le dice que con el Estado no se puede perder nunca. Si los vende antes de tiempo y han bajado, sí. Lucía cierra los ojos.' },
     der: { t: 'Pregúntale a Lucía', r: -5, c: 5, di: 'Lucía se lo explica: es prestarle dinero al Estado a cambio de unos intereses. Muy seguro si se espera hasta el final.' } },
 
   // ================= El bar =================
-  { id: 'partido', edad: [35, 66], quien: 'paco', veces: 3, relleno: true, si: s => !s.f.barCerrado,
+  { id: 'partido', edad: [35, 66], quien: 'paco', relleno: true, si: s => !s.f.barCerrado,
     texto: '«¿Te vienes a la peña a ver el partido?»',
     izq: { t: 'Hoy me quedo con Paqui', c: 10, r: -10 },
     der: { t: '¡Dame diez minutos!', c: -10, r: 10 } },
+  { id: 'clasico', edad: [35, 66], quien: 'paco', relleno: true, si: s => !s.f.barCerrado,
+    texto: '«El domingo hay clásico, Manolo. ¿Te guardo sitio en la peña?»',
+    izq: { t: 'Lo veo en casa con Paqui', c: 10, r: -10 },
+    der: { t: '¡Ese no me lo pierdo!', c: -10, r: 10 } },
   { id: 'pacoConsejo', edad: [36, 64], quien: 'paco', si: s => !s.f.barCerrado,
     texto: '«Manolo, tú que sabes de esto, ¿dónde meto lo mío?»',
     izq: { t: 'En un indexado, y a esperar', r: -10, di: 'Paco bosteza. Comprar un poco de todo y esperar no tiene ninguna emoción, y por eso cuesta menos dejarlo quieto.' },
     der: { t: 'En lo de mi banco, que es muy serio', r: 10 } },
-  { id: 'ronda', edad: [35, 66], quien: 'paco', veces: 2, relleno: true, si: s => !s.f.barCerrado,
+  { id: 'ronda', edad: [35, 66], quien: 'paco', relleno: true, si: s => !s.f.barCerrado,
     texto: '«Hoy es tu santo, Manolo. La ronda la pagas tú, ¿no?»',
     izq: { t: 'Una, y me voy a casa', b: -5, c: 5, r: -5 },
     der: { t: '¡Ronda para todo el bar!', b: -15, r: 15 } },
@@ -272,7 +277,8 @@ const CARTAS = [
     izq: { t: 'Yo también me salgo', prod: 'cuenta', aporta: false, r: 10, set: 'vendio', luego: ['rebote', 3], di: 'Las elecciones pasan. La bolsa ni se entera, y Manolo se lo pierde desde fuera.' },
     der: { t: 'Mis empresas ni votan', r: -10, di: 'Las empresas siguieron vendiendo lo mismo. La cartera, a lo suyo.' } },
   { id: 'rebote', sigue: true, reintenta: true, quien: 'tele', img: 'assets/arte/tele_sube.jpeg',
-    si: s => s.prod === 'cuenta' && s.indiceVenta && s.indice > s.indiceVenta * 1.08,
+    // una vez por vida: si Manolo vende dos veces, el mismo aviso otra vez sonaba a carta repetida
+    si: s => !s.usadas.rebote && s.prod === 'cuenta' && s.indiceVenta && s.indice > s.indiceVenta * 1.08,
     texto: 'La bolsa ha seguido a lo suyo y ya está bastante más alta que el día en que Manolo vendió.',
     izq: { t: 'Ahora sí, vuelvo a entrar', prod: 'indexado', aporta: true, r: -5, di: 'Vuelve a entrar más caro de lo que salió. Lo que subió mientras estaba fuera, perdido.' },
     der: { t: 'Ya no me fío de nada', r: 5, di: 'El dinero se queda en la cuenta, perdiendo un poco cada año con la subida de precios.' } },
@@ -332,11 +338,11 @@ const CARTAS = [
     texto: '«Papá, la moneda esa… ha caído un 80 %.»',
     izq: { t: 'Pues meto más, que está barata', mete: 5, gasta: 520, r: 5, unset: 'cripto', di: 'Sigue cayendo. Que algo haya bajado mucho no quiere decir que vaya a volver a subir.' },
     der: { t: 'Lección aprendida', gasta: 320, unset: 'cripto', di: 'Por suerte era poco. Lo que sube muy deprisa también baja muy deprisa.' } },
-  { id: 'loteria', edad: [35, 66], quien: 'paco', veces: 2, relleno: true, si: s => !s.f.barCerrado,
+  { id: 'loteria', edad: [35, 66], quien: 'paco', relleno: true, si: s => !s.f.barCerrado,
     texto: '«Ya tengo los décimos de Navidad, Manolo. ¿Cuántos te guardo?»',
     izq: { t: 'Uno, por no quedarme fuera', b: -2, r: 5 },
     der: { t: 'Diez, que este año toca', b: -12, r: 10, luego: ['loteriaPedrea', 1, .25], di: 'De cada 100 que se juegan en la lotería de Navidad, vuelven unos 70 en premios. El resto se lo queda la casa.' } },
-  { id: 'sustoBolsa', edad: [36, 64], quien: 'tele', img: 'assets/arte/tele_cae.jpeg', veces: 2, golpe: .05, si: invertido,
+  { id: 'sustoBolsa', edad: [36, 66], quien: 'tele', img: 'assets/arte/tele_cae.jpeg', golpe: .05, si: invertido,
     texto: 'La bolsa baja un 5 % en una semana. En el telediario ponen música de miedo.',
     izq: { t: 'Lo saco por si acaso', prod: 'cuenta', aporta: false, c: 5, set: 'vendio', luego: ['rebote', 2], di: 'Vende con un 5 % menos. Si la bolsa se recupera, ya no estará dentro para verlo.' },
     der: { t: 'Ni caso', r: -5, di: 'Bajadas así hay casi todos los años. Quien invierte en bolsa para muchos años cuenta con ellas.' } },
@@ -360,7 +366,7 @@ const CARTAS = [
     texto: '«Manolo, ¿es verdad que os suben el sueldo? ¡Un 10 %!»',
     izq: { t: 'Ahorro la mitad de la subida', set: 'ahorraMas', r: -5, c: -5, di: 'El sueldo sube y el ahorro también. Lo normal es lo contrario: que los gastos suban detrás.' },
     der: { t: '¡Coche mejor y cenas fuera!', b: -5, c: 5, r: 10, di: 'El sueldo sube y los gastos detrás. A fin de año, el ahorro es el mismo de antes.' } },
-  { id: 'presupuesto', edad: [36, 60], quien: 'paqui',
+  { id: 'presupuesto', edad: [36, 66], quien: 'paqui',
     texto: '«Manolo, este mes no sé dónde se ha ido el dinero. ¿Apuntamos los gastos?»',
     izq: { t: 'Eso es de agarrados', c: -10, r: 5 },
     der: { t: 'Venga, a apuntar', b: 10, r: -10, di: 'Aparecen cuatro suscripciones que no usa nadie. Ahorrar empieza por saber en qué se va el dinero.' } },
@@ -376,7 +382,7 @@ const CARTAS = [
     texto: '«La tía Pilar nos ha dejado 5.000 cañas. ¿Qué hacemos con ellas?»',
     izq: { t: 'Reformamos la cocina', c: 15, di: 'Cocina nueva. Gastarlo también es una opción, si se decide pensándolo.' },
     der: { t: 'A la cartera', entra: 5000, c: -5, di: 'Las 5.000 cañas pasan a la cartera, donde está el resto del ahorro.' } },
-  { id: 'mirarApp', edad: [40, 64], quien: 'paqui', si: invertido,
+  { id: 'mirarApp', edad: [40, 66], quien: 'paqui', si: invertido,
     texto: '«Manolo, llevas toda la cena mirando la cartera en el móvil.»',
     izq: { t: 'Es que hoy baja', c: -10, r: 5, di: 'Mirarla cada día no la hace crecer. Solo da ganas de tocarla en el peor momento.' },
     der: { t: 'Tienes razón, la borro', c: 10, di: 'Lo que es para dentro de veinte años no hace falta mirarlo cada día.' } },
@@ -393,7 +399,11 @@ const CARTAS = [
   { id: 'revolving2', sigue: true, quien: 'paqui', si: s => s.f.revolving,
     texto: '«Manolo, llevamos tres años pagando la tele y debemos casi lo mismo que al principio.»',
     izq: { t: 'Lo pagamos todo del colchón', b: -15, unset: 'revolving', di: 'Era una tarjeta revolving: cuota baja e intereses altísimos. Pagando el mínimo, no se acaba nunca.' },
-    der: { t: 'Seguimos con la cuota', c: -10, luego: ['revolving2', 3], di: 'La cuota sigue saliendo cada mes, y casi toda son intereses.' } },
+    der: { t: 'Seguimos con la cuota', c: -10, luego: ['revolving3', 3], di: 'La cuota sigue saliendo cada mes, y casi toda son intereses.' } },
+  { id: 'revolving3', sigue: true, quien: 'paqui', si: s => s.f.revolving,
+    texto: '«Manolo, la tele ya ni se enciende bien y la seguimos pagando.»',
+    izq: { t: 'Lo liquidamos del colchón', b: -15, unset: 'revolving', di: 'Seis años pagando una tele. Con una revolving, la cuota mínima casi no baja la deuda.' },
+    der: { t: 'Que siga la cuota', c: -10, di: 'La cuota seguirá ahí mientras quede deuda, y con estos intereses queda para rato.' } },
   { id: 'prestamoPaco', edad: [40, 58], quien: 'paco', si: s => !s.f.barCerrado,
     texto: '«Manolo, tengo que cambiar la cafetera del bar. ¿Me dejas 1.000 cañas? Te las devuelvo en un año.»',
     izq: { t: 'Entre amigos, mejor no', r: -10, di: 'Paco pone mala cara un par de semanas. Se le acaba pasando.' },
@@ -422,31 +432,31 @@ const CARTAS = [
     der: { t: 'En eso tiene razón', c: 10, r: -5, di: 'Unos meses de gastos a mano antes de invertir. La suegra lo apunta en el calendario.' } },
 
   // ================= Cuando un marcador se va a un extremo =================
-  { id: 'barraAlta', edad: [36, 66], quien: 'paco', urge: true, veces: 2, si: s => s.r >= 78 && !s.f.barCerrado,
+  { id: 'barraAlta', edad: [36, 66], quien: 'paco', urge: true, si: s => s.r >= 78 && !s.f.barCerrado,
     texto: '«Manolo, en la peña quieren que seas el tesorero. Y todos preguntan qué tienen que comprar.»',
     izq: { t: 'Yo solo hablo de fútbol', r: -15, c: 5 },
     der: { t: 'Que vengan, que les cuento', r: 10, di: 'Medio bar compra lo que dice Manolo. Si sale mal, también será culpa suya.' } },
-  { id: 'barraBaja', edad: [36, 66], quien: 'paco', urge: true, veces: 2, si: s => s.r <= 22 && !s.f.barCerrado,
+  { id: 'barraBaja', edad: [36, 66], quien: 'paco', urge: true, si: s => s.r <= 22 && !s.f.barCerrado,
     texto: '«Manolo, en el bar dicen que te has vuelto un aburrido. Ya nadie te pregunta nada.»',
     izq: { t: 'Pues que digan', r: -5, c: 5 },
     der: { t: '¡Ronda para todos!', b: -10, r: 15 } },
-  { id: 'casaBaja', edad: [36, 66], quien: 'paqui', urge: true, veces: 2, si: s => s.c <= 22,
+  { id: 'casaBaja', edad: [36, 66], quien: 'paqui', urge: true, si: s => s.c <= 22,
     texto: '«Manolo, o cambias algo o me voy una temporada a casa de mi hermana.»',
     izq: { t: 'Ya se le pasará', c: -10, r: 5 },
     der: { t: 'Un fin de semana tú y yo', b: -12, c: 20 } },
-  { id: 'casaAlta', edad: [36, 66], quien: 'paqui', urge: true, veces: 2, si: s => s.c >= 80,
+  { id: 'casaAlta', edad: [36, 66], quien: 'paqui', urge: true, si: s => s.c >= 80,
     texto: '«Manolo, sal un poco, que me tienes agobiada todo el día en casa.»',
     izq: { t: 'Me voy con Paco', c: -10, r: 10 },
     der: { t: 'Me quedo, que se está bien', c: 5 } },
-  { id: 'bolsilloAlto', edad: [36, 66], quien: 'paqui', urge: true, veces: 2, si: s => s.b >= 80,
+  { id: 'bolsilloAlto', edad: [36, 66], quien: 'paqui', urge: true, si: s => s.b >= 80,
     texto: '«Manolo, en la cuenta tenemos más de lo que hace falta para cualquier susto. ¿Qué hacemos con lo que sobra?»',
     izq: { t: 'Un capricho, que toca', b: -20, c: 10 },
     der: { t: 'A la cartera, que trabaje', mete: 30, r: -5, di: 'En el bolsillo se queda lo que hace falta para los sustos. El resto, a la cartera.' } },
-  { id: 'bolsilloBajo', edad: [36, 66], quien: 'paqui', urge: true, veces: 2, si: s => s.b <= 20 && s.aporta,
+  { id: 'bolsilloBajo', edad: [36, 66], quien: 'paqui', urge: true, si: s => s.b <= 20 && s.aporta,
     texto: '«Llegamos a fin de mes con lo justo, Manolo. Y lo de meter cada mes en el fondo…»',
     izq: { t: 'Recorto en el bar', b: 10, r: -10 },
     der: { t: 'Dejo de meter un tiempo', aporta: false, b: 8, di: 'Deja de invertir cada mes para rehacer el colchón. Lo que ya tiene sigue invertido.' } },
-  { id: 'bolsilloBajo2', edad: [36, 66], quien: 'paqui', urge: true, veces: 2, si: s => s.b <= 20 && !s.aporta && s.val > 1000,
+  { id: 'bolsilloBajo2', edad: [36, 66], quien: 'paqui', urge: true, si: s => s.b <= 20 && !s.aporta && s.val > 1000,
     texto: '«Llegamos a fin de mes con lo justo, Manolo.»',
     izq: { t: 'Recorto en el bar', b: 10, r: -10 },
     der: { t: 'Saco algo de la cartera', saca: 12, di: 'Sacar ahorros para el día a día obliga a vender, sea buen o mal momento.' } },
@@ -462,7 +472,7 @@ const CARTAS = [
   { id: 'fabricaBien', sigue: true, quien: 'pedro', si: s => s.f.fabrica,
     texto: '«¡La fábrica ha tenido un año buenísimo! Las acciones han subido un 40 %.»',
     izq: { t: 'Vendo y lo reparto', entra: 320, prod: 'indexado', r: -5, unset: 'fabrica', di: 'Recoge lo ganado y deja de depender de una sola empresa.' },
-    der: { t: 'Ni las toco, que suben', r: 10, luego: [['fabrica2', 'fabricaBien'], 3], di: 'El sueldo y buena parte del ahorro siguen en la misma empresa.' } },
+    der: { t: 'Ni las toco, que suben', r: 10, luego: ['fabrica2', 3], di: 'El sueldo y buena parte del ahorro siguen en la misma empresa.' } },
   { id: 'loteriaPedrea', sigue: true, quien: 'paco', sola: true, si: s => !s.f.barCerrado,
     texto: '«¡Manolo, la pedrea! Nos han devuelto lo de los décimos.»',
     op: { t: '¡Ronda!', b: 6, r: 5, di: 'Le devuelven casi lo que costó. Es lo que toca la mayoría de los años que toca algo.' } },
@@ -474,7 +484,7 @@ const CARTAS = [
     der: { t: '¡Boda por todo lo alto!', b: -25, c: 15, r: 10 } },
 
   // ================= Sin elección =================
-  { id: 'julianNada', edad: [50, 64], quien: 'julian', sola: true, si: s => s.aporta,
+  { id: 'julianNada', edad: [50, 66], quien: 'julian', sola: true, si: s => s.aporta,
     texto: '«¿Ves, Manolo? Yo ya ni me acuerdo de que lo tengo. Y ahí sigue, creciendo.»',
     op: { t: 'Como el mío', c: 5 } },
   { id: 'vaneTrabajo', edad: [44, 52], quien: 'vane', sola: true,

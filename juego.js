@@ -118,13 +118,10 @@
     // Como en Reigns: si un marcador se va a un extremo, la vida responde con cartas de ese extremo
     const urgen = CARTAS.filter(k => k.urge && ok(k) && !S.recientes.includes(k.id));
     if (urgen.length && Math.random() < .5) return urgen[Math.floor(Math.random() * urgen.length)];
-    // Si se acaban, nunca se repite una carta de historia (el nieto, el cierre del bar):
-    // primero se permite repetir una reciente, y si no, solo las de relleno de la vida diaria.
-    let pool = CARTAS.filter(k => ok(k) && !S.recientes.includes(k.id));
-    if (!pool.length) pool = CARTAS.filter(ok);
-    if (!pool.length) pool = CARTAS.filter(k => vale(k) && k.relleno && !S.recientes.includes(k.id));
-    if (!pool.length) pool = CARTAS.filter(k => vale(k) && k.relleno);
-    return pool[Math.floor(Math.random() * pool.length)];
+    // Ninguna carta se repite en una vida: si no queda ninguna nueva para esta edad, no hay carta
+    // y el año pasa solo (ver mostrarCarta). Antes volvían las de relleno, y un grifo dos veces no tiene sentido.
+    const pool = CARTAS.filter(ok);
+    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
   }
 
   // ---------- Pintar ----------
@@ -262,6 +259,14 @@
 
   function mostrarCarta(conDorso) {
     carta = elegir();
+    // Sin carta nueva para esta edad (pasa a veces a los 65-66): el año pasa sin carta
+    while (!carta) {
+      if (S.edad + 1 >= EDAD_FIN) { S.edad++; pintarEdad(); return despedir('jubila'); }
+      pasarAnio(); S.edad++; pintarEdad(); pintarBarras({}); pintarCartera(true);
+      const muerte = S.b <= 0 ? 'b0' : S.b >= 100 ? 'b100' : S.c <= 0 ? 'c0' : S.c >= 100 ? 'c100' : null;
+      if (muerte) return despedir(muerte);
+      carta = elegir();
+    }
     if (carta.sola) { carta.izq = carta.op; carta.der = carta.op; }
     document.querySelector('.opciones').classList.toggle('sola', !!carta.sola);
     S.usadas[carta.id] = (S.usadas[carta.id] || 0) + 1;
@@ -479,7 +484,10 @@
     }
     S.edad++;
     pintarEdad();
-    mostrarCarta(true);
+    // La carta solo se gira si hay algo que contar (una consecuencia, un cambio de producto o algo
+    // que se ve por primera vez). Si no, se pasa directa a la siguiente: girar las 32 hacía la vida larga.
+    // Las cifras del año se ven igual en la cartera de arriba.
+    mostrarCarta(textos.length > 0 || linea.aviso);
   }
 
   function pasarAnio() {
@@ -500,7 +508,8 @@
     let bruto = 0, comision = 0;
     const chips = [], extra = [];
     S.visto = S.visto || {};
-    const primeraVez = (k, x) => { if (!S.visto[k]) { S.visto[k] = true; extra.push(x); } };
+    let aviso = false;
+    const primeraVez = (k, x) => { if (!S.visto[k]) { S.visto[k] = true; extra.push(x); aviso = true; } };
     const mm = S.f.prudente ? .5 * m + .005 : m;
     const lleva = (q, x) => { S.llevado[q] = (S.llevado[q] || 0) + x; };
     if (S.prod === 'cuenta') {
@@ -526,7 +535,7 @@
     if (S.f.coche) extra.push('Las cuotas del coche se comen parte del bolsillo.');
     if (S.f.revolving) extra.push('Y la tarjeta de la tele, también.');
     S.val = Math.max(0, S.val);
-    return { chips, extra };
+    return { chips, extra, aviso };
   }
 
   // ---------- Final ----------
