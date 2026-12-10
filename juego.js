@@ -718,7 +718,7 @@
     nuevaVida(objetivo);
     $('elige').classList.remove('visible');
     pintarBarras(); valMostrado = S.val; pintarCartera(false); pintarEdad();
-    banda('Desliza la carta o pulsa una opción. Los iconos de cada opción avisan de qué va a cambiar.');
+    banda('Desliza la carta o pulsa una opción. Los iconos de cada opción avisan de qué va a cambiar. En el bar ganas fama presumiendo. En casa, cuidando de los tuyos. No siempre coincide con lo que conviene.');
     mostrarCarta(false);
   }
   $('empezar').addEventListener('click', elegirObjetivo);
